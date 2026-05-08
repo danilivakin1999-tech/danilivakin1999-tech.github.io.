@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Кирпичный Мир | Стихия прочности</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(145deg, #c29b6b 0%, #8b5a2b 100%);
+            font-family: 'Segoe UI', 'Roboto', 'DejaVu Sans', 'Arial', sans-serif;
+            color: #2c1a0c;
+            line-height: 1.4;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* главный контейнер — кирпичная кладка на фоне (чистый CSS) */
+        .brick-wall-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            background-color: #ac7c4a;
+            background-image: 
+                repeating-linear-gradient(90deg, 
+                    transparent, 
+                    transparent 95px,
+                    rgba(0,0,0,0.08) 95px,
+                    rgba(0,0,0,0.08) 97px),
+                repeating-linear-gradient(0deg,
+                    transparent,
+                    transparent 45px,
+                    rgba(0,0,0,0.05) 45px,
+                    rgba(0,0,0,0.05) 47px);
+        }
+
+        /* ручная кладка псевдокирпичей (декоративная) */
+        .brick-wall-bg::before {
+            content: "";
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(to right, #8b5a2b 2px, transparent 2px),
+                linear-gradient(to bottom, #6d431f 2px, transparent 2px);
+            background-size: 100px 50px;
+            opacity: 0.2;
+            pointer-events: none;
+        }
+
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+            backdrop-filter: blur(0px);
+        }
+
+        /* ========== КИРПИЧНЫЕ ЭЛЕМЕНТЫ (без картинок) ========== */
+        .brick-badge, .brick-card, .brick-btn, .stat-brick {
+            background: #c98f54;
+            background-image: linear-gradient(135deg, #ddac7a 0%, #b46f3a 100%);
+            border-radius: 8px 12px 12px 8px;
+            box-shadow: inset 0 1px 0 rgba(255,255,200,0.6), 0 6px 12px rgba(0,0,0,0.2);
+            border-left: 4px solid #ebc08e;
+            border-bottom: 3px solid #6e3e1a;
+            transition: all 0.2s ease;
+        }
+
+        .brick-btn {
+            display: inline-block;
+            padding: 12px 28px;
+            font-weight: bold;
+            text-decoration: none;
+            color: #2c1a0c;
+            background: #cf9962;
+            background-image: linear-gradient(to bottom, #e7ba85, #bc7a42);
+            border-radius: 12px 20px 20px 12px;
+            border-left: 3px solid #f7d6a8;
+            border-bottom: 4px solid #5c3517;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: 0.1s linear;
+            text-shadow: 0 1px 0 #fbe3bd;
+        }
+
+        .brick-btn:active {
+            transform: translateY(2px);
+            border-bottom-width: 2px;
+        }
+
+        /* заголовок-кирпич */
+        .hero-brick {
+            background: #bd7f46;
+            background: linear-gradient(115deg, #dba16a, #b56d34);
+            padding: 30px 20px;
+            border-radius: 38px 28px 48px 28px;
+            box-shadow: 0 18px 25px -10px rgba(0,0,0,0.4), inset 0 1px 3px rgba(255,245,200,0.7);
+            border-bottom: 6px solid #52301a;
+            border-right: 3px solid #734d28;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            letter-spacing: 4px;
+            font-weight: 800;
+            text-transform: uppercase;
+            background: linear-gradient(135deg, #ffecb3, #e4a56b);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            text-shadow: 3px 3px 0 #5a311a;
+            word-break: keep-all;
+        }
+
+        .sub {
+            font-size: 1.3rem;
+            background: #422f1e8c;
+            display: inline-block;
+            padding: 7px 15px;
+            border-radius: 40px;
+            backdrop-filter: blur(3px);
+            color: #fff3e0;
+            font-weight: bold;
+        }
+
+        /* сетка карточек кирпичей */
+        .brick-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+            gap: 30px;
+            margin: 40px 0;
+        }
+
+        /* карточка кирпича (без изображений) */
+        .brick-card {
+            padding: 20px 18px 25px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .brick-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 28px -8px black;
+            background-image: linear-gradient(145deg, #e7b17a, #c88549);
+        }
+
+        /* графическое представление кирпича символами и CSS */
+        .brick-symbol {
+            font-size: 4rem;
+            font-weight: bold;
+            background: #ac5e2c;
+            display: inline-block;
+            padding: 15px 25px;
+            border-radius: 18px;
+            box-shadow: inset 0 0 0 2px #f7c78e, 0 8px 0 #5a2d12;
+            margin-bottom: 18px;
+            font-family: monospace;
+            letter-spacing: 5px;
+            color: #fae2bc;
+            text-shadow: 2px 2px 0 #4a2a10;
+        }
+
+        /* стилизованный кирпич строкой */
+        .brick-icon {
+            background: #bf7942;
+            border-radius: 12px;
+            display: inline-block;
+            padding: 10px 20px;
+            font-weight: bold;
+            font-size: 1.8rem;
+            font-family: 'Courier New', monospace;
+            color: #ffe1a4;
+            text-shadow: 2px 2px 0 #7b421d;
+            box-shadow: inset 0 0 0 2px #fad19e, 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        .brick-title {
+            font-size: 2rem;
+            font-weight: 800;
+            margin: 15px 0 10px;
+            background: rgba(0,0,0,0.2);
+            width: 100%;
+            border-radius: 10px;
+        }
+
+        .brick-desc {
+            font-size: 0.95rem;
+            margin: 10px 0;
+            color: #2a1a0a;
+            font-weight: 500;
+        }
+
+        /* секция фактов про кирпичи */
+        .facts-section {
+            background: #ddb582b3;
+            backdrop-filter: blur(4px);
+            border-radius: 40px;
+            padding: 25px 20px;
+            margin: 40px 0;
+            border: 2px solid #ffddae;
+        }
+
+        .facts-title {
+            font-size: 2rem;
+            text-align: center;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .fact-list {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .fact-item {
+            background: #6a3e1ccc;
+            padding: 15px 20px;
+            border-radius: 32px;
+            width: 220px;
+            text-align: center;
+            color: #fff5e6;
+            font-weight: bold;
+            border-left: 6px solid #ffc491;
+        }
+
+        /* интерактивный счётчик кирпичей */
+        .interactive-brick {
+            background: #7b552fdd;
+            border-radius: 48px;
+            padding: 25px;
+            margin: 30px 0;
+            text-align: center;
+            backdrop-filter: blur(8px);
+            border: 1px solid #ffd9a3;
+        }
+
+        .counter-area {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 30px;
+            margin-top: 20px;
+        }
+
+        .brick-counter {
+            background: #2a1a0c;
+            padding: 16px 30px;
+            border-radius: 32px;
+            color: #ffcb8a;
+            font-size: 3rem;
+            font-weight: bold;
+            font-family: monospace;
+            letter-spacing: 6px;
+            min-width: 180px;
+        }
+
+        .brick-stack {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+            max-width: 300px;
+        }
+
+        .mini-brick {
+            background: #e7a35e;
+            width: 45px;
+            height: 24px;
+            border-radius: 5px;
+            box-shadow: inset 0 1px 0 #ffdeae, 0 3px 0 #6a3b17;
+            display: inline-block;
+            transition: 0.07s linear;
+        }
+
+        /* кнопки управления */
+        .ctrl-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        /* футер кирпичный */
+        .brick-footer {
+            margin-top: 50px;
+            text-align: center;
+            padding: 20px;
+            background: #36200cb3;
+            border-radius: 30px;
+            color: #ffe1bc;
+            font-weight: 500;
+        }
+
+        hr {
+            border: 2px solid #c18448;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+
+        @media (max-width: 650px) {
+            h1 { font-size: 2rem; }
+            .hero-brick { padding: 20px; }
+            .brick-title { font-size: 1.4rem; }
+            .brick-symbol { font-size: 2.5rem; padding: 8px 15px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="brick-wall-bg"></div> <!-- фоновая кирпичная текстура (CSS only) -->
+
+<div class="container">
+    <!-- Герой: главный "кирпичный" блок -->
+    <div class="hero-brick">
+        <h1>🧱 КИРПИЧИ 🧱</h1>
+        <div class="sub">Прочность. Традиция. Эстетика </div>
+        <div style="margin-top: 20px;">
+            <span class="brick-icon">[ ■ ■ ■ ]</span>
+            <span class="brick-icon" style="margin-left: 12px;">▮▮▮</span>
+            <span class="brick-icon" style="margin-left: 12px;">🧱</span>
+        </div>
+    </div>
+
+    <!-- Карточки видов кирпичей (все иконки символьные/CSS, без реальных изображений) -->
+    <div class="brick-grid">
+        <div class="brick-card">
+            <div class="brick-symbol">◧◧◧</div>
+            <div class="brick-title">Керамический</div>
+            <div class="brick-desc">Классический красный кирпич из обожжённой глины. Высокая прочность, экологичность, морозостойкость.</div>
+            <div style="margin-top: 8px;">🏗️ 🔥</div>
+        </div>
+        <div class="brick-card">
+            <div class="brick-symbol">▦▦▦</div>
+            <div class="brick-title">Силикатный</div>
+            <div class="brick-desc">Белый кирпич из песка и извести. Отличная геометрия, звукоизоляция, идеален для перегородок.</div>
+            <div style="margin-top: 8px;">⚪ 🧱</div>
+        </div>
+        <div class="brick-card">
+            <div class="brick-symbol">◫◫◫</div>
+            <div class="brick-title">Клинкерный</div>
+            <div class="brick-desc">Сверхпрочный кирпич, низкое водопоглощение. Используется для мощения и фасадов века.</div>
+            <div style="margin-top: 8px;">💧❌🔨</div>
+        </div>
+        <div class="brick-card">
+            <div class="brick-symbol">▧▧▧</div>
+            <div class="brick-title">Огнеупорный (шамот)</div>
+            <div class="brick-desc">Выдерживает до 1700°C. Идеален для печей, каминов и промышленных топок.</div>
+            <div style="margin-top: 8px;">🔥🔥🔥</div>
+        </div>
+    </div>
+
+    <!-- Интерактивная зона: построим стену из кирпичей (счётчик + визуализация) -->
+    <div class="interactive-brick">
+        <h2 style="color:#fff1da; display: flex; align-items: center; justify-content: center; gap: 10px;">🧱 КИРПИЧНАЯ КЛАДКА 🧱</h2>
+        <p style="margin: 10px 0; color:#fcedcf">Сложи свой штабель! Нажимай на кнопки — добавляй или убирай кирпичи. Без картинок, только настоящая css-кладка.</p>
+        <div class="counter-area">
+            <div>
+                <div class="brick-counter" id="brickCounterDisplay">0</div>
+                <div style="margin-top: 8px; font-weight: bold;">кирпичей в стене</div>
+            </div>
+            <div class="brick-stack" id="brickStackVisual">
+                <!-- сюда динамически будут добавляться мини-кирпичи -->
+            </div>
+        </div>
+        <div class="ctrl-group">
+            <button class="brick-btn" id="addBrickBtn">➕ Добавить кирпич</button>
+            <button class="brick-btn" id="removeBrickBtn">➖ Убрать кирпич</button>
+            <button class="brick-btn" id="resetBrickBtn">🔄 Сбросить стену</button>
+        </div>
+        <div class="ctrl-group">
+            <button class="brick-btn" id="addFiveBtn">➕➕➕➕➕ +5 кирпичей</button>
+        </div>
+        <p id="brickMessage" style="font-size: 0.9rem; margin-top: 12px; font-weight: bold; background: #1f1306a8; border-radius: 20px; display: inline-block; padding: 4px 15px;"></p>
+    </div>
+
+    <!-- Интересные факты про кирпичи (стилизованные CSS кирпичиками) -->
+    <div class="facts-section">
+        <div class="facts-title">
+            <span class="brick-icon" style="font-size: 1.4rem;">📐</span>
+            <span>КИРПИЧНЫЕ ФАКТЫ</span>
+            <span class="brick-icon" style="font-size: 1.4rem;">📏</span>
+        </div>
+        <div class="fact-list">
+            <div class="fact-item">🧱 Самый древний кирпич найден в Месопотамии — ему 9000 лет!</div>
+            <div class="fact-item">📏 Стандартный размер: 250×120×65 мм — «нормальный формат».</div>
+            <div class="fact-item">💪 Кирпич выдерживает давление от 100 до 400 кг/см².</div>
+            <div class="fact-item">🏛️ Великая Китайская стена частично построена из спрессованного кирпича.</div>
+            <div class="fact-item">🔥 Кирпич — один из самых огнестойких материалов.</div>
+        </div>
+    </div>
+
+    <!-- прочность кирпича: таблица характеристик (без картинок)-->
+    <div style="background: #4d311cd4; border-radius: 35px; padding: 20px; margin: 20px 0; border-left: 8px solid #ffbc73;">
+        <h3 style="color:#fff2da; display: flex; gap: 8px;">🏆 ТЕХНИЧЕСКАЯ ПРОЧНОСТЬ 🏆</h3>
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 15px; margin-top: 15px;">
+            <div><span style="background:#b5692c; padding: 5px 10px; border-radius: 30px;">Морозостойкость: F50-F300</span></div>
+            <div><span style="background:#b5692c; padding: 5px 10px; border-radius: 30px;">Водопоглощение: 6-14%</span></div>
+            <div><span style="background:#b5692c; padding: 5px 10px; border-radius: 30px;">Пустотность: до 50% (пустотелый)</span></div>
+            <div><span style="background:#b5692c; padding: 5px 10px; border-radius: 30px;">Теплопроводность: 0.3-0.8 Вт/м·К</span></div>
+        </div>
+    </div>
+
+    <!-- блок с цитатой или игровой процесс "укладка кирпичей вручную" -->
+    <div style="background: #b68248b3; border-radius: 35px; padding: 20px; text-align: center; margin: 10px 0;">
+        <div style="display: flex; justify-content: center; gap: 5px; flex-wrap: wrap; align-items: center;">
+            <span>🛠️ Кирпичная кладка — искусство, проверенное веками.</span>
+            <span class="brick-icon" style="background:#8c561f;">■∎■</span>
+        </div>
+        <div style="margin-top: 15px;">
+            <p style="font-style: italic;">«Качество кирпича определяет долговечность дома. Мы строим на совесть!»</p>
+        </div>
+    </div>
+
+    <div class="brick-footer">
+        <!-- Убрана искомая надпись "Кирпичный сайт — без единой загруженной картинки" и дата -->
+        <div>🧱 Строим будущее из прочного материала 🧱</div>
+        <div style="font-size: 0.8rem; margin-top: 10px;">Надёжность. Тепло. Долговечность.</div>
+    </div>
+</div>
+
+<script>
+    // Интерактивный счётчик кирпичей + визуализация стопки (мини-кирпичи CSS)
+    let brickCount = 12;   // начальное количество кирпичей для наглядности
+    const counterDisplay = document.getElementById('brickCounterDisplay');
+    const stackVisual = document.getElementById('brickStackVisual');
+    const messageBox = document.getElementById('brickMessage');
+
+    function updateBrickUI() {
+        // обновляем цифровой счётчик
+        counterDisplay.innerText = brickCount;
+        // очищаем визуальный стек
+        stackVisual.innerHTML = '';
+        // лимит на отображение (чтобы не ломало страницу, но можно показать до 150)
+        let displayLimit = Math.min(brickCount, 80);
+        if (brickCount > 80) {
+            // если кирпичей больше 80, показываем сообщение + ограниченное количество + индикатор
+            const limitNote = document.createElement('div');
+            limitNote.style.fontSize = '0.7rem';
+            limitNote.style.background = '#ffd494';
+            limitNote.style.padding = '3px 6px';
+            limitNote.style.borderRadius = '20px';
+            limitNote.innerText = `и ещё ${brickCount - 80} кирпичей в резерве...`;
+            stackVisual.appendChild(limitNote);
+        }
+        // создаём миниатюрные кирпичики
+        for (let i = 0; i < displayLimit; i++) {
+            const mini = document.createElement('div');
+            mini.classList.add('mini-brick');
+            // чередуем лёгкие оттенки для реализма
+            if (i % 2 === 0) {
+                mini.style.background = '#dc9a58';
+                mini.style.boxShadow = 'inset 0 1px 0 #ffddb0, 0 3px 0 #613816';
+            } else {
+                mini.style.background = '#bc7842';
+                mini.style.boxShadow = 'inset 0 1px 0 #ffcea2, 0 3px 0 #5e3517';
+            }
+            // инструмент для подсказки
+            mini.title = `кирпич #${i+1}`;
+            stackVisual.appendChild(mini);
+        }
+
+        if (brickCount === 0) {
+            messageBox.innerText = '🪣 Стена пуста! Добавьте кирпичи.';
+            messageBox.style.color = '#ffe0aa';
+        } else if (brickCount < 5) {
+            messageBox.innerText = '🧱 Мало кирпичей... Строй дальше!';
+        } else if (brickCount >= 50) {
+            messageBox.innerText = '🏗️ МОЩНАЯ КЛАДКА! Крепкая стена из ' + brickCount + ' кирпичей!';
+        } else {
+            messageBox.innerText = '✅ Кирпичная кладка растёт! Надёжность увеличивается.';
+        }
+        // меняем фон счётчика при большом количестве
+        if (brickCount > 70) {
+            counterDisplay.style.background = '#59351b';
+            counterDisplay.style.boxShadow = '0 0 12px #ffb056';
+        } else {
+            counterDisplay.style.background = '#2a1a0c';
+        }
+    }
+
+    function addBrick(amount = 1) {
+        brickCount += amount;
+        if (brickCount > 999) brickCount = 999;   // ограничим разумное
+        updateBrickUI();
+    }
+
+    function removeBrick(amount = 1) {
+        brickCount -= amount;
+        if (brickCount < 0) brickCount = 0;
+        updateBrickUI();
+    }
+
+    function resetBricks() {
+        brickCount = 0;
+        updateBrickUI();
+        messageBox.innerText = 'Стена сброшена. Пора закладывать новый фундамент!';
+        setTimeout(() => {
+            if(brickCount === 0) updateBrickUI();
+        }, 20);
+    }
+
+    // вешаем обработчики
+    document.getElementById('addBrickBtn').addEventListener('click', () => addBrick(1));
+    document.getElementById('removeBrickBtn').addEventListener('click', () => removeBrick(1));
+    document.getElementById('resetBrickBtn').addEventListener('click', resetBricks);
+    document.getElementById('addFiveBtn').addEventListener('click', () => addBrick(5));
+
+    // инициализация
+    updateBrickUI();
+
+    // Добавим небольшую динамическую "кладку" при клике на любую карточку кирпича (игровой момент)
+    const allCards = document.querySelectorAll('.brick-card');
+    allCards.forEach((card, idx) => {
+        card.addEventListener('click', () => {
+            // при клике на вид кирпича, добавим от 1 до 3 кирпичей (вдохновение)
+            const extra = Math.floor(Math.random() * 3) + 1;
+            addBrick(extra);
+            const brickNames = ['керамический', 'силикатный', 'клинкерный', 'огнеупорный'];
+            messageBox.innerText = `🧱 Вы выбрали ${brickNames[idx % brickNames.length]} кирпич! +${extra} к стене.`;
+            setTimeout(() => {if(brickCount>0) updateBrickUI();}, 20);
+        });
+        // стилизуем указатель
+        card.style.cursor = 'pointer';
+        card.style.transition = '0.1s';
+    });
+
+    // также добавим интерактива на факты - по клику добавляем кирпич знаний
+    const factsItems = document.querySelectorAll('.fact-item');
+    factsItems.forEach(fact => {
+        fact.addEventListener('click', () => {
+            addBrick(1);
+            messageBox.innerText = '📚 Кирпич знаний упал в стену! +1 кирпич!';
+            setTimeout(() => updateBrickUI(), 10);
+        });
+        fact.style.cursor = 'pointer';
+    });
+</script>
+
+</body>
+</html>
